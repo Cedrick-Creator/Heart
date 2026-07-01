@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- This tag is critical for mobile: it locks the screen size and prevents accidental zooming -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lighter & Princess - HI CAMILLE</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505; /* Deep cyber black */
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            /* Prevent text selection on mobile devices */
+            -webkit-user-select: none;
+            user-select: none;
+            font-family: 'Courier New', Courier, monospace; 
+        }
+        
+        canvas {
+            display: block;
+        }
+
+        /* The dramatic entrance screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #050505;
+            color: #ff1493;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px; /* Slightly smaller for mobile */
+            font-weight: bold;
+            z-index: 100; 
+            cursor: pointer;
+            transition: opacity 1.5s ease-out; 
+            text-shadow: 0 0 10px rgba(255, 20, 147, 0.8);
+            letter-spacing: 2px;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        @keyframes pulseText {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        #startScreen span {
+            animation: pulseText 2s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Start Screen Overlay -->
+    <div id="startScreen">
+        <span>[ CLICK ME! ]</span>
+    </div>
+
+    <!-- Background Music Player -->
+    <audio id="bgMusic" loop>
+        <source src="C:\Users\Admin\OneDrive\Documents\Program_codes\1.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- The Heart Canvas -->
+    <canvas id="heartCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Mobile detection: adjust graphics based on screen width
+        const isMobile = window.innerWidth < 768;
+        
+        // Use fewer particles on phones to prevent lag and save battery
+        const maxParticles = isMobile ? 900 : 1800; 
+        const particles = [];
+        
+        function getHeartPoint(t) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            return { x, y };
+        }
+
+        for (let i = 0; i < maxParticles; i++) {
+            particles.push({
+                t: Math.random() * Math.PI * 2,
+                speed: (Math.random() * 0.02 + 0.005) * (Math.random() < 0.5 ? 1 : -1),
+                size: Math.random() * (isMobile ? 1.5 : 2) + 0.5, // Slightly smaller particles on mobile
+                trackOffset: (Math.random() - 0.5) * (isMobile ? 1.5 : 2.5), 
+                color: `hsla(${330 + Math.random() * 25}, 100%, 70%, ${Math.random() * 0.6 + 0.4})`
+            });
+        }
+
+        let time = 0;
+
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.15)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            const beat = 1 + Math.pow(Math.sin(time * 2.5), 4) * 0.2;
+            
+            // Adjust heart scale so it fits perfectly on narrow mobile screens
+            const scaleDivider = isMobile ? 32 : 45; 
+            const baseScale = Math.min(canvas.width, canvas.height) / scaleDivider;
+            const currentScale = baseScale * beat;
+
+            // 1. Draw Glowing Text
+            ctx.save();
+            ctx.translate(centerX, centerY);
+
+            // Shrink base font size on mobile so "CAMILLE" doesn't bleed out of the heart
+            const baseFontSize = isMobile ? 20 : 38;
+            const dynamicFontSize = Math.floor(baseFontSize * (1 + (beat - 1) * 2));
+            ctx.font = `bold ${dynamicFontSize}px 'Courier New', monospace`;
+            
+            ctx.shadowBlur = isMobile ? 10 : 20; // Less blur on mobile to improve framerate
+            ctx.shadowColor = 'rgba(255, 20, 147, 0.8)';
+            ctx.fillStyle = '#ffffff'; 
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillText("HI CAMILLE", 0, -currentScale * 0.3); 
+            ctx.restore();
+
+            // 2. Update & Draw Orbital Particle Track
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            
+            ctx.shadowBlur = isMobile ? 5 : 10;
+            ctx.shadowColor = 'rgb(255, 105, 180)';
+
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.t += p.speed;
+
+                const rawPoint = getHeartPoint(p.t);
+                const wiggle = Math.sin(time * 5 + i) * 0.5;
+                const totalOffset = p.trackOffset + wiggle;
+
+                const drawX = rawPoint.x * (currentScale + totalOffset);
+                const drawY = rawPoint.y * (currentScale + totalOffset);
+
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, p.size * (beat * 0.4 + 0.6), 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+            }
+            
+            ctx.restore();
+
+            time += 0.02;
+            requestAnimationFrame(animate);
+        }
+
+        // Handle rotating the phone or resizing
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // --- ENTRANCE LOGIC ---
+        const startScreen = document.getElementById('startScreen');
+        const music = document.getElementById('bgMusic');
+        let hasStarted = false;
+
+        function initializeApp() {
+            if (hasStarted) return;
+            hasStarted = true;
+            
+            music.play();
+            
+            // Fade out the black screen
+            startScreen.style.opacity = '0';
+            
+            // Remove it from the document after it fades
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+            }, 1500); 
+        }
+
+        // Listen for both clicks (desktop) and taps (mobile)
+        startScreen.addEventListener('click', initializeApp);
+        startScreen.addEventListener('touchstart', initializeApp, { passive: true });
+
+        // Start the background animation loop immediately
+        animate();
+    </script>
+</body>
+</html>
